@@ -1,0 +1,247 @@
+{
+  "actions": [],
+  "autoname": "field:subdomain",
+  "creation": "2024-01-01 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "tenant_name",
+    "subdomain",
+    "site_name",
+    "status",
+    "column_break_basic",
+    "admin_email",
+    "admin_first_name",
+    "admin_last_name",
+    "plan",
+    "subscription_section",
+    "trial_end_date",
+    "subscription_id",
+    "payment_gateway",
+    "column_break_sub",
+    "customer_id",
+    "provisioned_at",
+    "suspended_at",
+    "usage_section",
+    "current_users",
+    "max_users",
+    "column_break_usage",
+    "storage_used_mb",
+    "max_storage_mb",
+    "last_activity",
+    "apps_section",
+    "apps_installed",
+    "notes_section",
+    "notes"
+  ],
+  "fields": [
+    {
+      "fieldname": "tenant_name",
+      "fieldtype": "Data",
+      "label": "Tenant Name",
+      "reqd": 1,
+      "in_list_view": 1,
+      "description": "Company or organization name"
+    },
+    {
+      "fieldname": "subdomain",
+      "fieldtype": "Data",
+      "label": "Subdomain",
+      "reqd": 1,
+      "unique": 1,
+      "in_list_view": 1,
+      "description": "e.g., acme — site becomes acme.yoursaas.com"
+    },
+    {
+      "fieldname": "site_name",
+      "fieldtype": "Data",
+      "label": "Site Name (FQDN)",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "status",
+      "fieldtype": "Select",
+      "label": "Status",
+      "options": "Pending\nProvisioning\nActive\nSuspended\nCancelled\nFailed\nDeleted",
+      "default": "Pending",
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "column_break_basic",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "admin_email",
+      "fieldtype": "Data",
+      "label": "Admin Email",
+      "reqd": 1,
+      "options": "Email"
+    },
+    {
+      "fieldname": "admin_first_name",
+      "fieldtype": "Data",
+      "label": "Admin First Name"
+    },
+    {
+      "fieldname": "admin_last_name",
+      "fieldtype": "Data",
+      "label": "Admin Last Name"
+    },
+    {
+      "fieldname": "plan",
+      "fieldtype": "Link",
+      "label": "Subscription Plan",
+      "options": "Subscription Plan",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "subscription_section",
+      "fieldtype": "Section Break",
+      "label": "Subscription & Billing"
+    },
+    {
+      "fieldname": "trial_end_date",
+      "fieldtype": "Date",
+      "label": "Trial End Date"
+    },
+    {
+      "fieldname": "subscription_id",
+      "fieldtype": "Data",
+      "label": "Subscription ID",
+      "description": "External subscription ID (Stripe/Razorpay)"
+    },
+    {
+      "fieldname": "payment_gateway",
+      "fieldtype": "Select",
+      "label": "Payment Gateway",
+      "options": "\nStripe\nRazorpay"
+    },
+    {
+      "fieldname": "column_break_sub",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "customer_id",
+      "fieldtype": "Data",
+      "label": "Customer ID",
+      "description": "External customer ID from payment gateway"
+    },
+    {
+      "fieldname": "provisioned_at",
+      "fieldtype": "Datetime",
+      "label": "Provisioned At",
+      "read_only": 1
+    },
+    {
+      "fieldname": "suspended_at",
+      "fieldtype": "Datetime",
+      "label": "Suspended At",
+      "read_only": 1
+    },
+    {
+      "fieldname": "usage_section",
+      "fieldtype": "Section Break",
+      "label": "Usage"
+    },
+    {
+      "fieldname": "current_users",
+      "fieldtype": "Int",
+      "label": "Current Users",
+      "read_only": 1,
+      "default": "0"
+    },
+    {
+      "fieldname": "max_users",
+      "fieldtype": "Int",
+      "label": "Max Users",
+      "read_only": 1,
+      "description": "Synced from subscription plan"
+    },
+    {
+      "fieldname": "column_break_usage",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "storage_used_mb",
+      "fieldtype": "Float",
+      "label": "Storage Used (MB)",
+      "read_only": 1,
+      "default": "0"
+    },
+    {
+      "fieldname": "max_storage_mb",
+      "fieldtype": "Float",
+      "label": "Max Storage (MB)",
+      "read_only": 1,
+      "description": "Synced from subscription plan"
+    },
+    {
+      "fieldname": "last_activity",
+      "fieldtype": "Datetime",
+      "label": "Last Activity",
+      "read_only": 1
+    },
+    {
+      "fieldname": "apps_section",
+      "fieldtype": "Section Break",
+      "label": "Installed Apps",
+      "collapsible": 1
+    },
+    {
+      "fieldname": "apps_installed",
+      "fieldtype": "Small Text",
+      "label": "Apps Installed",
+      "read_only": 1,
+      "description": "JSON list of installed app names"
+    },
+    {
+      "fieldname": "notes_section",
+      "fieldtype": "Section Break",
+      "label": "Notes",
+      "collapsible": 1
+    },
+    {
+      "fieldname": "notes",
+      "fieldtype": "Text Editor",
+      "label": "Notes"
+    }
+  ],
+  "links": [
+    {
+      "group": "Billing",
+      "link_doctype": "Billing Event",
+      "link_fieldname": "tenant"
+    },
+    {
+      "group": "Activity",
+      "link_doctype": "Tenant Activity Log",
+      "link_fieldname": "tenant"
+    }
+  ],
+  "modified": "2024-01-01 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "SaaS Manager",
+  "name": "SaaS Tenant",
+  "naming_rule": "By fieldname",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "create": 1,
+      "delete": 1,
+      "email": 1,
+      "export": 1,
+      "print": 1,
+      "read": 1,
+      "report": 1,
+      "role": "System Manager",
+      "share": 1,
+      "write": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "title_field": "tenant_name",
+  "track_changes": 1
+}

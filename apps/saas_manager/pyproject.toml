@@ -1,0 +1,14 @@
+[project]
+name = "saas_manager"
+version = "0.1.0"
+description = "Multi-tenant SaaS management for Frappe"
+authors = [{name = "Your Company", email = "dev@yoursaas.com"}]
+requires-python = ">=3.10"
+
+[build-system]
+requires = ["setuptools>=42", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+testpaths = ["saas_manager"]
+python_files = ["test_*.py"]

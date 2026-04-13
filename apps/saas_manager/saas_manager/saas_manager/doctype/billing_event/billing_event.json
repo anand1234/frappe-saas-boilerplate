@@ -1,0 +1,104 @@
+{
+  "actions": [],
+  "autoname": "hash",
+  "creation": "2024-01-01 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "tenant",
+    "event_type",
+    "gateway",
+    "column_break",
+    "gateway_event_id",
+    "amount",
+    "currency",
+    "processed",
+    "details_section",
+    "raw_payload",
+    "error_message"
+  ],
+  "fields": [
+    {
+      "fieldname": "tenant",
+      "fieldtype": "Link",
+      "label": "Tenant",
+      "options": "SaaS Tenant",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "event_type",
+      "fieldtype": "Select",
+      "label": "Event Type",
+      "options": "Payment Received\nPayment Failed\nSubscription Created\nSubscription Cancelled\nSubscription Updated\nRefund\nTrial Started\nTrial Ended",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "gateway",
+      "fieldtype": "Select",
+      "label": "Gateway",
+      "options": "\nStripe\nRazorpay",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "column_break",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "gateway_event_id",
+      "fieldtype": "Data",
+      "label": "Gateway Event ID"
+    },
+    {
+      "fieldname": "amount",
+      "fieldtype": "Currency",
+      "label": "Amount",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "currency",
+      "fieldtype": "Data",
+      "label": "Currency",
+      "default": "USD"
+    },
+    {
+      "fieldname": "processed",
+      "fieldtype": "Check",
+      "label": "Processed",
+      "default": "0"
+    },
+    {
+      "fieldname": "details_section",
+      "fieldtype": "Section Break",
+      "label": "Details",
+      "collapsible": 1
+    },
+    {
+      "fieldname": "raw_payload",
+      "fieldtype": "Code",
+      "label": "Raw Payload",
+      "options": "JSON"
+    },
+    {
+      "fieldname": "error_message",
+      "fieldtype": "Text",
+      "label": "Error Message"
+    }
+  ],
+  "links": [],
+  "modified": "2024-01-01 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "SaaS Manager",
+  "name": "Billing Event",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "read": 1,
+      "role": "System Manager",
+      "write": 1
+    }
+  ],
+  "sort_field": "creation",
+  "sort_order": "DESC"
+}

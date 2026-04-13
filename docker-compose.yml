@@ -1,0 +1,264 @@
+x-backend-defaults: &backend-defaults
+  image: ${CUSTOM_IMAGE:-frappe/erpnext}:${CUSTOM_TAG:-${ERPNEXT_VERSION}}
+  volumes:
+    - sites:/home/frappe/frappe-bench/sites
+    - logs:/home/frappe/frappe-bench/logs
+  restart: unless-stopped
+  networks:
+    - backend
+
+x-depends-on-configurator: &depends-on-configurator
+  depends_on:
+    configurator:
+      condition: service_completed_successfully
+
+services:
+  # ---------------------------------------------------------------------------
+  # Database
+  # ---------------------------------------------------------------------------
+  db:
+    image: mariadb:11.4
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+      - --skip-innodb-read-only-compressed
+      - --innodb-buffer-pool-size=512M
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_AUTO_UPGRADE: "1"
+    volumes:
+      - db-data:/var/lib/mysql
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Redis Cache (no persistence — ephemeral by design)
+  # ---------------------------------------------------------------------------
+  redis-cache:
+    image: redis:7-alpine
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Redis Queue (with persistence — jobs must survive restarts)
+  # ---------------------------------------------------------------------------
+  redis-queue:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-queue-data:/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Configurator (one-shot: writes common_site_config.json)
+  # ---------------------------------------------------------------------------
+  configurator:
+    <<: *backend-defaults
+    restart: "no"
+    entrypoint:
+      - bash
+      - -c
+    command:
+      - >
+        ls -1 apps/frappe/frappe/utils/bench_manager.py > /dev/null 2>&1 || true;
+        bench set-config -g db_host $${DB_HOST};
+        bench set-config -g db_port $${DB_PORT};
+        bench set-config -g redis_cache redis://$${REDIS_CACHE};
+        bench set-config -g redis_queue redis://$${REDIS_QUEUE};
+        bench set-config -g redis_socketio redis://$${REDIS_CACHE};
+        bench set-config -g socketio_port 9000;
+        echo "Configuration complete.";
+    environment:
+      DB_HOST: ${DB_HOST:-db}
+      DB_PORT: ${DB_PORT:-3306}
+      REDIS_CACHE: ${REDIS_CACHE:-redis-cache:6379}
+      REDIS_QUEUE: ${REDIS_QUEUE:-redis-queue:6379}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+      redis-queue:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # Backend (Frappe/Gunicorn app server)
+  # ---------------------------------------------------------------------------
+  backend:
+    <<: *backend-defaults
+    <<: *depends-on-configurator
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/api/method/ping || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # ---------------------------------------------------------------------------
+  # Frontend (Nginx — routes by hostname to correct Frappe site)
+  # ---------------------------------------------------------------------------
+  frontend:
+    image: ${CUSTOM_IMAGE:-frappe/erpnext}:${CUSTOM_TAG:-${ERPNEXT_VERSION}}
+    command:
+      - nginx-entrypoint.sh
+    environment:
+      BACKEND: backend:8000
+      SOCKETIO: websocket:9000
+      FRAPPE_SITE_NAME_HEADER: $$host
+      UPSTREAM_REAL_IP_ADDRESS: 127.0.0.1
+      UPSTREAM_REAL_IP_HEADER: X-Forwarded-For
+      UPSTREAM_REAL_IP_RECURSIVE: "on"
+      PROXY_READ_TIMEOUT: ${PROXY_READ_TIMEOUT:-120}
+      CLIENT_MAX_BODY_SIZE: ${CLIENT_MAX_BODY_SIZE:-50m}
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+    depends_on:
+      backend:
+        condition: service_healthy
+      websocket:
+        condition: service_started
+    networks:
+      - backend
+      - traefik-public
+    labels:
+      # Traefik: route wildcard subdomain traffic
+      - traefik.enable=true
+      # HTTP -> HTTPS redirect
+      - traefik.http.routers.frappe-http.rule=HostRegexp(`{subdomain:[a-z0-9-]+}.${SAAS_BASE_DOMAIN:-yoursaas.com}`) || Host(`${MANAGER_SITE:-manage.yoursaas.com}`)
+      - traefik.http.routers.frappe-http.entrypoints=web
+      - traefik.http.routers.frappe-http.middlewares=redirect-to-https
+      # HTTPS router for tenant sites (wildcard)
+      - traefik.http.routers.frappe-tenant.rule=HostRegexp(`{subdomain:[a-z0-9-]+}.${SAAS_BASE_DOMAIN:-yoursaas.com}`)
+      - traefik.http.routers.frappe-tenant.entrypoints=websecure
+      - traefik.http.routers.frappe-tenant.tls=true
+      - traefik.http.routers.frappe-tenant.tls.certresolver=le
+      - traefik.http.routers.frappe-tenant.tls.domains[0].main=${SAAS_BASE_DOMAIN:-yoursaas.com}
+      - traefik.http.routers.frappe-tenant.tls.domains[0].sans=*.${SAAS_BASE_DOMAIN:-yoursaas.com}
+      # HTTPS router for management site
+      - traefik.http.routers.frappe-manager.rule=Host(`${MANAGER_SITE:-manage.yoursaas.com}`)
+      - traefik.http.routers.frappe-manager.entrypoints=websecure
+      - traefik.http.routers.frappe-manager.tls=true
+      - traefik.http.routers.frappe-manager.tls.certresolver=le
+      # Service port
+      - traefik.http.services.frappe.loadbalancer.server.port=8080
+      # Middlewares
+      - traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.redirect-to-https.redirectscheme.permanent=true
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # WebSocket (Socket.IO for real-time updates)
+  # ---------------------------------------------------------------------------
+  websocket:
+    <<: *backend-defaults
+    <<: *depends-on-configurator
+    command:
+      - node
+      - /home/frappe/frappe-bench/apps/frappe/socketio.js
+
+  # ---------------------------------------------------------------------------
+  # Queue Workers
+  # ---------------------------------------------------------------------------
+  queue-short:
+    <<: *backend-defaults
+    <<: *depends-on-configurator
+    command: bench worker --queue short,default
+
+  queue-long:
+    <<: *backend-defaults
+    <<: *depends-on-configurator
+    command: bench worker --queue long,default,short
+
+  # ---------------------------------------------------------------------------
+  # Scheduler (enqueues scheduled tasks)
+  # ---------------------------------------------------------------------------
+  scheduler:
+    <<: *backend-defaults
+    <<: *depends-on-configurator
+    command: bench schedule
+
+  # ---------------------------------------------------------------------------
+  # Traefik (Reverse Proxy + TLS termination)
+  # ---------------------------------------------------------------------------
+  traefik:
+    image: traefik:v3.3
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=traefik-public
+      - --providers.file.directory=/etc/traefik/dynamic
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.le.acme.email=${LETSENCRYPT_EMAIL:-admin@yoursaas.com}
+      - --certificatesresolvers.le.acme.storage=/certificates/acme.json
+      - --certificatesresolvers.le.acme.dnschallenge=true
+      - --certificatesresolvers.le.acme.dnschallenge.provider=cloudflare
+      - --api.dashboard=true
+      - --api.insecure=false
+      - --log.level=INFO
+      - --accesslog=true
+      - --accesslog.filepath=/var/log/traefik/access.log
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - cert-data:/certificates
+      - ./traefik/dynamic:/etc/traefik/dynamic:ro
+    networks:
+      - traefik-public
+    labels:
+      # Dashboard routing (secured)
+      - traefik.enable=true
+      - traefik.http.routers.traefik-dashboard.rule=Host(`traefik.${SAAS_BASE_DOMAIN:-yoursaas.com}`)
+      - traefik.http.routers.traefik-dashboard.entrypoints=websecure
+      - traefik.http.routers.traefik-dashboard.tls=true
+      - traefik.http.routers.traefik-dashboard.tls.certresolver=le
+      - traefik.http.routers.traefik-dashboard.service=api@internal
+      - traefik.http.routers.traefik-dashboard.middlewares=dashboard-auth
+      - traefik.http.middlewares.dashboard-auth.basicauth.users=${TRAEFIK_DASHBOARD_AUTH:-admin:$$apr1$$xyz$$placeholder}
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+# -----------------------------------------------------------------------------
+# Volumes
+# -----------------------------------------------------------------------------
+volumes:
+  db-data:
+  redis-queue-data:
+  sites:
+  logs:
+  cert-data:
+
+# -----------------------------------------------------------------------------
+# Networks
+# -----------------------------------------------------------------------------
+networks:
+  backend:
+  traefik-public:
+    name: traefik-public

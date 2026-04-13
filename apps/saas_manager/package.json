@@ -1,0 +1,10 @@
+{
+  "name": "saas_manager",
+  "version": "0.1.0",
+  "description": "Multi-tenant SaaS management for Frappe",
+  "main": "index.js",
+  "scripts": {
+    "build": "echo 'No custom JS build required'"
+  },
+  "license": "MIT"
+}

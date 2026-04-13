@@ -1,0 +1,10 @@
+[
+  {
+    "url": "https://github.com/frappe/erpnext",
+    "branch": "version-16"
+  },
+  {
+    "url": "file:///home/frappe/frappe-bench/apps/saas_manager",
+    "branch": "main"
+  }
+]

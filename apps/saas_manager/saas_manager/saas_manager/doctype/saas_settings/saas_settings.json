@@ -1,0 +1,171 @@
+{
+  "actions": [],
+  "creation": "2024-01-01 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "general_section",
+    "base_domain",
+    "default_plan",
+    "enable_auto_provisioning",
+    "default_apps",
+    "column_break_general",
+    "suspend_after_days",
+    "delete_after_days",
+    "admin_notification_email",
+    "stripe_section",
+    "stripe_secret_key",
+    "stripe_publishable_key",
+    "column_break_stripe",
+    "stripe_webhook_secret",
+    "razorpay_section",
+    "razorpay_key_id",
+    "razorpay_key_secret",
+    "column_break_razorpay",
+    "razorpay_webhook_secret",
+    "advanced_section",
+    "custom_signup_fields"
+  ],
+  "fields": [
+    {
+      "fieldname": "general_section",
+      "fieldtype": "Section Break",
+      "label": "General Settings"
+    },
+    {
+      "fieldname": "base_domain",
+      "fieldtype": "Data",
+      "label": "Base Domain",
+      "reqd": 1,
+      "description": "e.g., yoursaas.com — tenants get {subdomain}.{base_domain}"
+    },
+    {
+      "fieldname": "default_plan",
+      "fieldtype": "Link",
+      "label": "Default Plan",
+      "options": "Subscription Plan",
+      "description": "Plan assigned to new tenants by default"
+    },
+    {
+      "fieldname": "enable_auto_provisioning",
+      "fieldtype": "Check",
+      "label": "Enable Auto-Provisioning",
+      "default": "1",
+      "description": "Automatically create tenant sites on signup"
+    },
+    {
+      "fieldname": "default_apps",
+      "fieldtype": "Small Text",
+      "label": "Default Apps to Install",
+      "description": "JSON array of app names to install on every tenant site, e.g. [\"erpnext\"]"
+    },
+    {
+      "fieldname": "column_break_general",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "suspend_after_days",
+      "fieldtype": "Int",
+      "label": "Suspend After (Days)",
+      "default": "7",
+      "description": "Days after trial/payment failure before suspending"
+    },
+    {
+      "fieldname": "delete_after_days",
+      "fieldtype": "Int",
+      "label": "Delete After (Days)",
+      "default": "30",
+      "description": "Days after suspension before permanent deletion"
+    },
+    {
+      "fieldname": "admin_notification_email",
+      "fieldtype": "Data",
+      "label": "Admin Notification Email",
+      "options": "Email"
+    },
+    {
+      "fieldname": "stripe_section",
+      "fieldtype": "Section Break",
+      "label": "Stripe Configuration",
+      "collapsible": 1
+    },
+    {
+      "fieldname": "stripe_secret_key",
+      "fieldtype": "Password",
+      "label": "Stripe Secret Key"
+    },
+    {
+      "fieldname": "stripe_publishable_key",
+      "fieldtype": "Data",
+      "label": "Stripe Publishable Key"
+    },
+    {
+      "fieldname": "column_break_stripe",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "stripe_webhook_secret",
+      "fieldtype": "Password",
+      "label": "Stripe Webhook Secret"
+    },
+    {
+      "fieldname": "razorpay_section",
+      "fieldtype": "Section Break",
+      "label": "Razorpay Configuration",
+      "collapsible": 1
+    },
+    {
+      "fieldname": "razorpay_key_id",
+      "fieldtype": "Data",
+      "label": "Razorpay Key ID"
+    },
+    {
+      "fieldname": "razorpay_key_secret",
+      "fieldtype": "Password",
+      "label": "Razorpay Key Secret"
+    },
+    {
+      "fieldname": "column_break_razorpay",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "razorpay_webhook_secret",
+      "fieldtype": "Password",
+      "label": "Razorpay Webhook Secret"
+    },
+    {
+      "fieldname": "advanced_section",
+      "fieldtype": "Section Break",
+      "label": "Advanced",
+      "collapsible": 1
+    },
+    {
+      "fieldname": "custom_signup_fields",
+      "fieldtype": "Code",
+      "label": "Custom Signup Fields",
+      "options": "JSON",
+      "description": "JSON schema for additional fields on the signup form"
+    }
+  ],
+  "issingle": 1,
+  "links": [],
+  "modified": "2024-01-01 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "SaaS Manager",
+  "name": "SaaS Settings",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "create": 1,
+      "delete": 1,
+      "email": 1,
+      "print": 1,
+      "read": 1,
+      "role": "System Manager",
+      "share": 1,
+      "write": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}

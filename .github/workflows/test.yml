@@ -1,0 +1,98 @@
+name: Tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MYSQL_ROOT_PASSWORD: test_root_password
+          MARIADB_AUTO_UPGRADE: "1"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+      redis-cache:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=3s
+          --health-retries=3
+
+      redis-queue:
+        image: redis:7-alpine
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=3s
+          --health-retries=3
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+
+      - name: Install bench
+        run: pip install frappe-bench
+
+      - name: Initialize bench
+        run: |
+          bench init --frappe-branch v16 --skip-redis-config-generation frappe-bench
+          cd frappe-bench
+          bench set-config -g db_host 127.0.0.1
+          bench set-config -g db_port 3306
+          bench set-config -g redis_cache redis://127.0.0.1:6379
+          bench set-config -g redis_queue redis://127.0.0.1:6380
+
+      - name: Copy saas_manager app
+        run: cp -r apps/saas_manager frappe-bench/apps/saas_manager
+
+      - name: Install saas_manager dependencies
+        run: |
+          cd frappe-bench
+          bench setup requirements --dev
+          pip install -e apps/saas_manager
+
+      - name: Create test site
+        run: |
+          cd frappe-bench
+          bench new-site test.localhost \
+            --mariadb-root-password test_root_password \
+            --admin-password admin \
+            --install-app frappe
+
+      - name: Install saas_manager on test site
+        run: |
+          cd frappe-bench
+          bench --site test.localhost install-app saas_manager
+
+      - name: Run tests
+        run: |
+          cd frappe-bench
+          bench --site test.localhost run-tests --app saas_manager

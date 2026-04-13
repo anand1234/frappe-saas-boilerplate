@@ -1,0 +1,22 @@
+<h2>Welcome to {{ tenant_name }}!</h2>
+
+<p>Your site is ready. Here are your login details:</p>
+
+<table style="border-collapse: collapse; margin: 20px 0;">
+  <tr>
+    <td style="padding: 8px 16px; font-weight: bold;">Site URL</td>
+    <td style="padding: 8px 16px;"><a href="{{ site_url }}">{{ site_url }}</a></td>
+  </tr>
+  <tr>
+    <td style="padding: 8px 16px; font-weight: bold;">Email</td>
+    <td style="padding: 8px 16px;">{{ admin_email }}</td>
+  </tr>
+  <tr>
+    <td style="padding: 8px 16px; font-weight: bold;">Password</td>
+    <td style="padding: 8px 16px;"><code>{{ admin_password }}</code></td>
+  </tr>
+</table>
+
+<p><strong>Please change your password after your first login.</strong></p>
+
+<p>If you have any questions, reply to this email.</p>

@@ -1,0 +1,139 @@
+{% extends "templates/web.html" %}
+
+{% block page_content %}
+<div style="max-width: 500px; margin: 60px auto; text-align: center; padding: 0 20px;">
+  {% if tenant %}
+  <div id="status-container">
+    <!-- Progress indicator -->
+    <div id="progress-icon" style="margin-bottom: 24px;">
+      <div class="spinner" style="width: 60px; height: 60px; border: 5px solid #f3f3f3; border-top: 5px solid #2490EF; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto;"></div>
+    </div>
+
+    <h2 id="status-title">Setting up {{ tenant_name }}</h2>
+    <p id="status-message" style="color: #6c757d; font-size: 16px; margin-bottom: 32px;">
+      We're creating your site. This usually takes 1-2 minutes.
+    </p>
+
+    <!-- Progress steps -->
+    <div id="progress-steps" style="text-align: left; max-width: 300px; margin: 0 auto;">
+      <div class="step" data-step="Pending" style="padding: 8px 0; display: flex; align-items: center; gap: 12px;">
+        <span class="step-icon" style="width: 24px; text-align: center;">&#9679;</span>
+        <span>Request received</span>
+      </div>
+      <div class="step" data-step="Provisioning" style="padding: 8px 0; display: flex; align-items: center; gap: 12px;">
+        <span class="step-icon" style="width: 24px; text-align: center;">&#9675;</span>
+        <span>Creating your site</span>
+      </div>
+      <div class="step" data-step="Active" style="padding: 8px 0; display: flex; align-items: center; gap: 12px;">
+        <span class="step-icon" style="width: 24px; text-align: center;">&#9675;</span>
+        <span>Ready to use</span>
+      </div>
+    </div>
+
+    <!-- Success state (hidden) -->
+    <div id="success-container" style="display: none; margin-top: 24px;">
+      <a id="site-link" href="https://{{ site_name }}" class="btn btn-primary btn-lg"
+         style="padding: 12px 32px; font-size: 16px;">
+        Go to Your Site &rarr;
+      </a>
+      <p style="margin-top: 12px; font-size: 13px; color: #6c757d;">
+        Check your email for login credentials.
+      </p>
+    </div>
+
+    <!-- Error state (hidden) -->
+    <div id="error-container" style="display: none; margin-top: 24px;">
+      <p style="color: #ff5630;">Something went wrong during setup. Our team has been notified.</p>
+      <p style="font-size: 13px; color: #6c757d;">Please try again or contact support.</p>
+    </div>
+  </div>
+  {% else %}
+  <h2>Tenant Not Found</h2>
+  <p style="color: #6c757d;">The requested tenant could not be found.</p>
+  <a href="/signup" class="btn btn-primary">Sign Up</a>
+  {% endif %}
+</div>
+
+<style>
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+</style>
+{% endblock %}
+
+{% block page_script %}
+{% if tenant %}
+<script>
+  const statusOrder = ['Pending', 'Provisioning', 'Active'];
+
+  function updateSteps(currentStatus) {
+    const steps = document.querySelectorAll('.step');
+    const currentIdx = statusOrder.indexOf(currentStatus);
+
+    steps.forEach((step, idx) => {
+      const icon = step.querySelector('.step-icon');
+      if (idx < currentIdx) {
+        icon.innerHTML = '&#10003;';
+        icon.style.color = '#36b37e';
+        step.style.color = '#36b37e';
+      } else if (idx === currentIdx) {
+        icon.innerHTML = '&#9679;';
+        icon.style.color = '#2490EF';
+        step.style.fontWeight = '600';
+      } else {
+        icon.innerHTML = '&#9675;';
+        icon.style.color = '#d1d8dd';
+        step.style.color = '#6c757d';
+      }
+    });
+  }
+
+  function pollStatus() {
+    frappe.call({
+      method: 'saas_manager.api.tenant.get_tenant_status',
+      args: { tenant: '{{ tenant }}' },
+      callback: function(r) {
+        if (!r.message) return;
+
+        const status = r.message.status;
+        updateSteps(status);
+
+        if (status === 'Active') {
+          // Show success
+          document.getElementById('progress-icon').innerHTML =
+            '<div style="font-size: 60px; color: #36b37e;">&#10003;</div>';
+          document.getElementById('status-title').textContent = 'Your site is ready!';
+          document.getElementById('status-message').textContent =
+            'Your site has been set up successfully.';
+          document.getElementById('success-container').style.display = 'block';
+          document.getElementById('site-link').href = 'https://' + r.message.site_name;
+          return; // Stop polling
+        }
+
+        if (status === 'Failed') {
+          document.getElementById('progress-icon').innerHTML =
+            '<div style="font-size: 60px; color: #ff5630;">&#10007;</div>';
+          document.getElementById('status-title').textContent = 'Setup Failed';
+          document.getElementById('status-message').style.display = 'none';
+          document.getElementById('error-container').style.display = 'block';
+          return; // Stop polling
+        }
+
+        // Continue polling
+        setTimeout(pollStatus, 3000);
+      },
+      error: function() {
+        setTimeout(pollStatus, 5000);
+      }
+    });
+  }
+
+  // Start polling
+  updateSteps('{{ status }}');
+  {% if status not in ('Active', 'Failed', 'Deleted') %}
+  setTimeout(pollStatus, 3000);
+  {% endif %}
+</script>
+{% endif %}
+{% endblock %}

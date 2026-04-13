@@ -1,0 +1,2 @@
+stripe>=7.0.0
+razorpay>=1.4.0

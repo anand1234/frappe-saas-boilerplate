@@ -1,0 +1,59 @@
+{% extends "templates/web.html" %}
+
+{% block page_content %}
+<div style="max-width: 1000px; margin: 40px auto; padding: 0 20px;">
+  <h1 style="text-align: center; margin-bottom: 8px;">Simple, Transparent Pricing</h1>
+  <p style="text-align: center; color: #6c757d; margin-bottom: 40px;">
+    Start free, upgrade when you're ready.
+  </p>
+
+  <div style="display: flex; gap: 24px; justify-content: center; flex-wrap: wrap;">
+    {% for plan in plans %}
+    <div style="flex: 1; min-width: 280px; max-width: 320px; border: 2px solid {% if loop.index == 2 %}#2490EF{% else %}#d1d8dd{% endif %}; border-radius: 12px; padding: 32px 24px; position: relative; background: white;">
+      {% if loop.index == 2 %}
+      <div style="position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: #2490EF; color: white; padding: 2px 16px; border-radius: 12px; font-size: 13px; font-weight: 600;">
+        Most Popular
+      </div>
+      {% endif %}
+
+      <h3 style="margin-bottom: 4px;">{{ plan.plan_name }}</h3>
+
+      <div style="margin-bottom: 16px;">
+        {% if plan.is_free %}
+          <span style="font-size: 32px; font-weight: 700;">Free</span>
+          <span style="color: #6c757d; font-size: 14px;"> for {{ plan.trial_days }} days</span>
+        {% else %}
+          <span style="font-size: 32px; font-weight: 700;">${{ plan.monthly_price }}</span>
+          <span style="color: #6c757d; font-size: 14px;">/month</span>
+          {% if plan.annual_price %}
+          <div style="font-size: 13px; color: #36b37e;">${{ plan.annual_price }}/year (save {{ ((plan.monthly_price * 12 - plan.annual_price) / (plan.monthly_price * 12) * 100) | round(0) | int }}%)</div>
+          {% endif %}
+        {% endif %}
+      </div>
+
+      <p style="color: #6c757d; font-size: 14px; min-height: 40px;">{{ plan.description or '' }}</p>
+
+      <ul style="list-style: none; padding: 0; margin: 20px 0;">
+        <li style="padding: 6px 0; font-size: 14px;">
+          &#10003; {{ plan.max_users or 'Unlimited' }} users
+        </li>
+        <li style="padding: 6px 0; font-size: 14px;">
+          &#10003; {{ (plan.max_storage_mb / 1000) | round(0) | int if plan.max_storage_mb else 'Unlimited' }} GB storage
+        </li>
+        {% for feature in plan.features %}
+        <li style="padding: 6px 0; font-size: 14px;">
+          &#10003; {{ feature.feature_name }}
+        </li>
+        {% endfor %}
+      </ul>
+
+      <a href="/signup?plan={{ plan.plan_code }}"
+         class="btn {% if loop.index == 2 %}btn-primary{% else %}btn-default{% endif %} btn-block"
+         style="width: 100%; padding: 10px; text-align: center;">
+        {% if plan.is_free %}Start Free Trial{% else %}Get Started{% endif %}
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

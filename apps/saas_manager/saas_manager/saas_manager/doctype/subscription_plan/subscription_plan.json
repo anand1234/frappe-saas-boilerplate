@@ -1,0 +1,194 @@
+{
+  "actions": [],
+  "autoname": "field:plan_code",
+  "creation": "2024-01-01 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "plan_name",
+    "plan_code",
+    "is_active",
+    "is_free",
+    "column_break_basic",
+    "description",
+    "pricing_section",
+    "monthly_price",
+    "annual_price",
+    "column_break_pricing",
+    "trial_days",
+    "limits_section",
+    "max_users",
+    "max_storage_mb",
+    "column_break_limits",
+    "apps_to_install",
+    "features_section",
+    "features",
+    "payment_gateway_section",
+    "stripe_monthly_price_id",
+    "stripe_annual_price_id",
+    "column_break_gateway",
+    "razorpay_monthly_plan_id",
+    "razorpay_annual_plan_id"
+  ],
+  "fields": [
+    {
+      "fieldname": "plan_name",
+      "fieldtype": "Data",
+      "label": "Plan Name",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "plan_code",
+      "fieldtype": "Data",
+      "label": "Plan Code",
+      "reqd": 1,
+      "unique": 1,
+      "in_list_view": 1,
+      "description": "Lowercase identifier, e.g., starter, professional"
+    },
+    {
+      "fieldname": "is_active",
+      "fieldtype": "Check",
+      "label": "Active",
+      "default": "1",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "is_free",
+      "fieldtype": "Check",
+      "label": "Free / Trial Plan",
+      "default": "0"
+    },
+    {
+      "fieldname": "column_break_basic",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "description",
+      "fieldtype": "Text Editor",
+      "label": "Description"
+    },
+    {
+      "fieldname": "pricing_section",
+      "fieldtype": "Section Break",
+      "label": "Pricing"
+    },
+    {
+      "fieldname": "monthly_price",
+      "fieldtype": "Currency",
+      "label": "Monthly Price",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "annual_price",
+      "fieldtype": "Currency",
+      "label": "Annual Price"
+    },
+    {
+      "fieldname": "column_break_pricing",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "trial_days",
+      "fieldtype": "Int",
+      "label": "Trial Days",
+      "default": "0",
+      "description": "Number of free trial days (0 = no trial)"
+    },
+    {
+      "fieldname": "limits_section",
+      "fieldtype": "Section Break",
+      "label": "Limits"
+    },
+    {
+      "fieldname": "max_users",
+      "fieldtype": "Int",
+      "label": "Max Users",
+      "default": "0",
+      "description": "0 = unlimited"
+    },
+    {
+      "fieldname": "max_storage_mb",
+      "fieldtype": "Int",
+      "label": "Max Storage (MB)",
+      "default": "0",
+      "description": "0 = unlimited"
+    },
+    {
+      "fieldname": "column_break_limits",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "apps_to_install",
+      "fieldtype": "Small Text",
+      "label": "Apps to Install",
+      "description": "JSON array of app names for this plan, e.g., [\"erpnext\", \"your_custom_app\"]"
+    },
+    {
+      "fieldname": "features_section",
+      "fieldtype": "Section Break",
+      "label": "Features"
+    },
+    {
+      "fieldname": "features",
+      "fieldtype": "Table",
+      "label": "Features",
+      "options": "Plan Feature"
+    },
+    {
+      "fieldname": "payment_gateway_section",
+      "fieldtype": "Section Break",
+      "label": "Payment Gateway IDs",
+      "collapsible": 1
+    },
+    {
+      "fieldname": "stripe_monthly_price_id",
+      "fieldtype": "Data",
+      "label": "Stripe Monthly Price ID"
+    },
+    {
+      "fieldname": "stripe_annual_price_id",
+      "fieldtype": "Data",
+      "label": "Stripe Annual Price ID"
+    },
+    {
+      "fieldname": "column_break_gateway",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "razorpay_monthly_plan_id",
+      "fieldtype": "Data",
+      "label": "Razorpay Monthly Plan ID"
+    },
+    {
+      "fieldname": "razorpay_annual_plan_id",
+      "fieldtype": "Data",
+      "label": "Razorpay Annual Plan ID"
+    }
+  ],
+  "links": [],
+  "modified": "2024-01-01 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "SaaS Manager",
+  "name": "Subscription Plan",
+  "naming_rule": "By fieldname",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "create": 1,
+      "delete": 1,
+      "email": 1,
+      "export": 1,
+      "print": 1,
+      "read": 1,
+      "report": 1,
+      "role": "System Manager",
+      "share": 1,
+      "write": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "title_field": "plan_name"
+}

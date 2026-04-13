@@ -1,0 +1,203 @@
+{% extends "templates/web.html" %}
+
+{% block page_content %}
+<div class="saas-signup-container" style="max-width: 600px; margin: 40px auto; padding: 0 20px;">
+  <h1 style="text-align: center; margin-bottom: 8px;">Create Your Account</h1>
+  <p style="text-align: center; color: #6c757d; margin-bottom: 32px;">
+    Get started in minutes. No credit card required.
+  </p>
+
+  <form id="signup-form" onsubmit="return false;">
+    <!-- Company Name -->
+    <div class="form-group" style="margin-bottom: 20px;">
+      <label for="tenant_name" style="font-weight: 600; margin-bottom: 4px; display: block;">
+        Company Name
+      </label>
+      <input type="text" id="tenant_name" name="tenant_name" class="form-control"
+             placeholder="Acme Inc." required>
+    </div>
+
+    <!-- Subdomain -->
+    <div class="form-group" style="margin-bottom: 20px;">
+      <label for="subdomain" style="font-weight: 600; margin-bottom: 4px; display: block;">
+        Choose your subdomain
+      </label>
+      <div style="display: flex; align-items: center; gap: 0;">
+        <input type="text" id="subdomain" name="subdomain" class="form-control"
+               placeholder="acme" required
+               style="border-top-right-radius: 0; border-bottom-right-radius: 0; flex: 1;"
+               pattern="[a-z0-9][a-z0-9-]{1,61}[a-z0-9]">
+        <span style="background: #f4f5f6; border: 1px solid #d1d8dd; border-left: 0; padding: 7px 12px; border-top-right-radius: 4px; border-bottom-right-radius: 4px; color: #6c757d; white-space: nowrap;">
+          .{{ base_domain }}
+        </span>
+      </div>
+      <div id="subdomain-status" style="margin-top: 4px; font-size: 13px;"></div>
+    </div>
+
+    <!-- Admin Email -->
+    <div class="form-group" style="margin-bottom: 20px;">
+      <label for="admin_email" style="font-weight: 600; margin-bottom: 4px; display: block;">
+        Admin Email
+      </label>
+      <input type="email" id="admin_email" name="admin_email" class="form-control"
+             placeholder="you@company.com" required>
+    </div>
+
+    <!-- Name fields -->
+    <div style="display: flex; gap: 16px; margin-bottom: 20px;">
+      <div class="form-group" style="flex: 1;">
+        <label for="admin_first_name" style="font-weight: 600; margin-bottom: 4px; display: block;">
+          First Name
+        </label>
+        <input type="text" id="admin_first_name" name="admin_first_name" class="form-control"
+               placeholder="John">
+      </div>
+      <div class="form-group" style="flex: 1;">
+        <label for="admin_last_name" style="font-weight: 600; margin-bottom: 4px; display: block;">
+          Last Name
+        </label>
+        <input type="text" id="admin_last_name" name="admin_last_name" class="form-control"
+               placeholder="Doe">
+      </div>
+    </div>
+
+    <!-- Plan Selection -->
+    <div class="form-group" style="margin-bottom: 24px;">
+      <label style="font-weight: 600; margin-bottom: 8px; display: block;">
+        Select a Plan
+      </label>
+      <div id="plan-cards" style="display: flex; flex-direction: column; gap: 8px;">
+        {% for plan in plans %}
+        <label class="plan-card" style="display: flex; align-items: center; padding: 12px 16px; border: 2px solid #d1d8dd; border-radius: 8px; cursor: pointer; transition: border-color 0.2s;"
+               onclick="this.querySelector('input').checked = true; document.querySelectorAll('.plan-card').forEach(c => c.style.borderColor = '#d1d8dd'); this.style.borderColor = '#2490EF';">
+          <input type="radio" name="plan" value="{{ plan.plan_code }}"
+                 {% if plan.plan_code == selected_plan or (loop.first and not selected_plan) %}checked{% endif %}
+                 style="margin-right: 12px;">
+          <div style="flex: 1;">
+            <strong>{{ plan.plan_name }}</strong>
+            {% if plan.is_free %}
+              <span style="color: #36b37e; font-size: 13px; margin-left: 8px;">Free for {{ plan.trial_days }} days</span>
+            {% else %}
+              <span style="color: #6c757d; font-size: 13px; margin-left: 8px;">${{ plan.monthly_price }}/mo</span>
+            {% endif %}
+          </div>
+          <div style="font-size: 13px; color: #6c757d;">
+            {{ plan.max_users }} users &middot; {{ plan.max_storage_mb // 1000 }}GB
+          </div>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <button type="button" id="signup-btn" class="btn btn-primary btn-lg btn-block"
+            onclick="submitSignup()" style="width: 100%; padding: 12px; font-size: 16px;">
+      Create Account
+    </button>
+
+    <p style="text-align: center; margin-top: 16px; font-size: 13px; color: #6c757d;">
+      By signing up, you agree to our Terms of Service and Privacy Policy.
+    </p>
+  </form>
+
+  <!-- Loading state (hidden by default) -->
+  <div id="signup-loading" style="display: none; text-align: center; padding: 40px 0;">
+    <div style="margin-bottom: 16px;">
+      <div class="spinner" style="width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #2490EF; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto;"></div>
+    </div>
+    <p style="font-size: 16px; color: #6c757d;">Setting up your account...</p>
+  </div>
+</div>
+
+<style>
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  .plan-card:hover {
+    border-color: #2490EF !important;
+  }
+  /* Highlight pre-selected plan */
+  .plan-card:has(input:checked) {
+    border-color: #2490EF !important;
+  }
+</style>
+{% endblock %}
+
+{% block page_script %}
+<script>
+  let subdomainCheckTimeout;
+
+  // Real-time subdomain availability check
+  document.getElementById('subdomain').addEventListener('input', function() {
+    let val = this.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
+    this.value = val;
+
+    clearTimeout(subdomainCheckTimeout);
+    const statusEl = document.getElementById('subdomain-status');
+
+    if (val.length < 3) {
+      statusEl.innerHTML = '<span style="color: #6c757d;">At least 3 characters</span>';
+      return;
+    }
+
+    statusEl.innerHTML = '<span style="color: #6c757d;">Checking...</span>';
+
+    subdomainCheckTimeout = setTimeout(function() {
+      frappe.call({
+        method: 'saas_manager.api.signup.check_subdomain',
+        args: { subdomain: val },
+        callback: function(r) {
+          if (r.message.available) {
+            statusEl.innerHTML = '<span style="color: #36b37e;">&#10003; Available</span>';
+          } else {
+            statusEl.innerHTML = '<span style="color: #ff5630;">&#10007; ' + r.message.message + '</span>';
+          }
+        }
+      });
+    }, 500);
+  });
+
+  function submitSignup() {
+    const form = document.getElementById('signup-form');
+    const btn = document.getElementById('signup-btn');
+    const loading = document.getElementById('signup-loading');
+
+    const tenantName = document.getElementById('tenant_name').value.trim();
+    const subdomain = document.getElementById('subdomain').value.trim();
+    const adminEmail = document.getElementById('admin_email').value.trim();
+    const plan = document.querySelector('input[name="plan"]:checked')?.value;
+
+    if (!tenantName || !subdomain || !adminEmail) {
+      frappe.msgprint('Please fill in all required fields.');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Creating...';
+
+    frappe.call({
+      method: 'saas_manager.api.signup.create_tenant',
+      args: {
+        tenant_name: tenantName,
+        subdomain: subdomain,
+        admin_email: adminEmail,
+        plan: plan,
+        admin_first_name: document.getElementById('admin_first_name').value.trim(),
+        admin_last_name: document.getElementById('admin_last_name').value.trim(),
+      },
+      callback: function(r) {
+        if (r.message && r.message.tenant) {
+          form.style.display = 'none';
+          loading.style.display = 'block';
+          window.location.href = '/provision-status/' + r.message.tenant;
+        }
+      },
+      error: function() {
+        btn.disabled = false;
+        btn.textContent = 'Create Account';
+      }
+    });
+  }
+</script>
+{% endblock %}

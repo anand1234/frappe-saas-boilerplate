@@ -1,0 +1,58 @@
+# =============================================================================
+# Development Overrides
+# =============================================================================
+# Usage: docker compose up -d
+# (Docker Compose automatically merges this with docker-compose.yml)
+#
+# To use ONLY production config: docker compose -f docker-compose.yml up -d
+# =============================================================================
+
+services:
+  # Expose DB for local tools (DBeaver, etc.)
+  db:
+    ports:
+      - "3306:3306"
+
+  # Expose backend directly for debugging
+  backend:
+    ports:
+      - "8000:8000"
+    environment:
+      - DEV_SERVER=1
+
+  # Expose frontend on port 8080 (no Traefik in dev)
+  frontend:
+    ports:
+      - "8080:8080"
+    labels:
+      - traefik.enable=false
+    environment:
+      # In dev, use a fixed site name instead of hostname routing
+      FRAPPE_SITE_NAME_HEADER: $$host
+
+  # Expose websocket for debugging
+  websocket:
+    ports:
+      - "9000:9000"
+
+  # Mount saas_manager source for live development
+  # Changes to Python files are picked up on reload
+  backend: &dev-mount
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+      - ./apps/saas_manager:/home/frappe/frappe-bench/apps/saas_manager
+
+  queue-short:
+    <<: *dev-mount
+
+  queue-long:
+    <<: *dev-mount
+
+  scheduler:
+    <<: *dev-mount
+
+  # Disable Traefik in dev — use direct port access
+  traefik:
+    profiles:
+      - production

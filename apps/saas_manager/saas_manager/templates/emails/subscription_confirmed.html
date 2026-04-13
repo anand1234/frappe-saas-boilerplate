@@ -1,0 +1,24 @@
+<h2>Subscription Confirmed</h2>
+
+<p>Hi,</p>
+
+<p>Your subscription for <strong>{{ tenant_name }}</strong> has been confirmed.</p>
+
+<table style="border-collapse: collapse; margin: 20px 0;">
+  <tr>
+    <td style="padding: 8px 16px; font-weight: bold;">Plan</td>
+    <td style="padding: 8px 16px;">{{ plan_name }}</td>
+  </tr>
+  <tr>
+    <td style="padding: 8px 16px; font-weight: bold;">Amount</td>
+    <td style="padding: 8px 16px;">{{ amount }} / {{ billing_cycle }}</td>
+  </tr>
+</table>
+
+<p>You can manage your subscription from your site dashboard.</p>
+
+<p style="margin: 20px 0;">
+  <a href="{{ site_url }}" style="background-color: #2490EF; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px;">
+    Go to Dashboard
+  </a>
+</p>

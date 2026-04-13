@@ -1,0 +1,70 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+*.whl
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Docker
+.docker/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Frappe/Bench
+sites/*/
+!sites/.gitkeep
+*.pyc
+*.pyo
+
+# Logs
+logs/
+*.log
+
+# Backups
+backups/
+
+# Certificates
+certs/
+*.pem
+*.key
+*.crt
+acme.json
+
+# Coverage
+.coverage
+htmlcov/
+.pytest_cache/
+.claude/

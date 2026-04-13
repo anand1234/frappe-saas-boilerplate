@@ -1,0 +1,45 @@
+# =============================================================================
+# Traefik Static Configuration
+# =============================================================================
+# This file is loaded at Traefik startup. Dynamic configuration (middlewares,
+# rate limits) lives in ./dynamic/
+
+api:
+  dashboard: true
+  insecure: false
+
+entryPoints:
+  web:
+    address: ":80"
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+  websecure:
+    address: ":443"
+
+providers:
+  docker:
+    endpoint: "unix:///var/run/docker.sock"
+    exposedByDefault: false
+    network: traefik-public
+  file:
+    directory: "/etc/traefik/dynamic"
+    watch: true
+
+certificatesResolvers:
+  le:
+    acme:
+      email: "${LETSENCRYPT_EMAIL}"
+      storage: "/certificates/acme.json"
+      # Use TLS challenge for wildcard certs
+      # Switch to dnsChallenge for wildcard support with your DNS provider
+      tlsChallenge: {}
+
+log:
+  level: INFO
+
+accessLog:
+  filePath: "/var/log/traefik/access.log"
+  bufferingSize: 100
